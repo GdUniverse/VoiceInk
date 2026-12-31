@@ -2,13 +2,15 @@
 
 [English](README.en.md) · [下载与版本记录](https://github.com/GdUniverse/VoiceInk/releases) · [定制源码](https://github.com/GdUniverse/VoiceInk/tree/gduniverse) · [原项目](https://github.com/Beingpax/VoiceInk)
 
-[![Releases](https://img.shields.io/badge/GitHub-Releases-0969da)](https://github.com/GdUniverse/VoiceInk/releases)
+[![Releases](https://img.shields.io/github/v/release/GdUniverse/VoiceInk?label=Release&color=0969da)](https://github.com/GdUniverse/VoiceInk/releases)
 [![发布工作流状态](https://github.com/GdUniverse/VoiceInk/actions/workflows/release.yml/badge.svg?branch=automation)](https://github.com/GdUniverse/VoiceInk/actions/workflows/release.yml)
 [![GPLv3](https://img.shields.io/badge/license-GPLv3-26734d)](https://www.gnu.org/licenses/gpl-3.0.html)
 
 VoiceInk 是一款 macOS 语音转文字应用。感谢 [Prakash Joshi Pax](https://github.com/Beingpax) 和所有贡献者开发并开源 [VoiceInk](https://github.com/Beingpax/VoiceInk)。本版由 [GdUniverse](https://github.com/GdUniverse) 独立维护，与原作者及官方团队无隶属、合作或背书关系。欢迎前往 [VoiceInk 官网](https://tryvoiceink.com) 了解原版，或[购买官方许可支持作者](https://tryvoiceink.com/buy)。
 
-> **开发中，首版待验收。** 下文介绍定制版的设计和使用方法。请等[本仓库 Releases](https://github.com/GdUniverse/VoiceInk/releases) 发布正式安装包。工作流运行成功只能说明相应检查通过，真实多台 Mac 的云盘同步仍需单独验证。
+**[下载最新版 VoiceInk.zip](https://github.com/GdUniverse/VoiceInk/releases/latest/download/VoiceInk.zip)** · Apple Silicon · macOS 15+ · [发行说明与对应源码](https://github.com/GdUniverse/VoiceInk/releases/latest)
+
+> 首版 [2.31 · Build 231](https://github.com/GdUniverse/VoiceInk/releases/tag/local-v2.31-b231) 已通过[云端编译和测试](https://github.com/GdUniverse/VoiceInk/actions/runs/53023363421)、[隔离升级验证与签名发布](https://github.com/GdUniverse/VoiceInk/actions/runs/53033948428)。词典同步已通过隔离目录的多设备模拟，真实跨 Mac 云盘同步尚未实测。
 
 ## 选择版本
 

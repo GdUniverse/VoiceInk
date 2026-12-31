@@ -43,3 +43,20 @@ test('候选合并保留双方历史，冲突时原分支不变', t => {
   assert.throws(()=>mergeCandidate(dir,current,add('a','upstream'),'v2.33'),/v2.33.*a/s)
   assert.equal(git('rev-parse','gduniverse'),current)
 })
+
+test('只更新首页与修改说明不应要求用户下载同一应用',async t=>{
+  const {onlyDocumentation}=await import('../release.mjs')
+  const dir=mkdtempSync(join(tmpdir(),'voiceink-docs-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const git=(...args)=>execFileSync('git',args,{cwd:dir,encoding:'utf8'}).trim()
+  git('init','-q','-b','gduniverse')
+  git('config','user.name','Test')
+  git('config','user.email','test@example.invalid')
+  for(const file of ['VoiceInk.swift','FORK.md','README.md','Update.swift']) {
+    writeFileSync(join(dir,file),file)
+    git('add',file)
+    git('commit','-qm',file)
+  }
+  assert.equal(onlyDocumentation(dir,'HEAD~3','HEAD~1'),true)
+  assert.equal(onlyDocumentation(dir,'HEAD~3','HEAD'),false)
+})

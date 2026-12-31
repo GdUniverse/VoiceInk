@@ -1,11 +1,6 @@
 name: VoiceInk Edition
 on:
   workflow_dispatch:
-    inputs:
-      resume_231:
-        description: 仅恢复本次已通过云端编译测试的 231 产物
-        type: boolean
-        default: false
   schedule:
     - cron: '23 1,7,13,19 * * *'
 permissions: {}
@@ -44,10 +39,9 @@ jobs:
   build:
     needs: candidate
     if: needs.candidate.outputs.build == 'true'
-    runs-on: ${{ inputs.resume_231 && 'ubuntu-latest' || 'xcode-27' }}
+    runs-on: xcode-27
     permissions:
       contents: read
-      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -56,48 +50,22 @@ jobs:
         with:
           name: source
           path: candidate
-      - name: 复核同仓库同一候选的不可变产物
-        if: inputs.resume_231
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          api=repos/GdUniverse/VoiceInk/actions
-          run=53023363421
-          gh api "$api/runs/$run" | jq -e '.event=="workflow_dispatch" and .head_branch=="automation" and .path==".github/workflows/release.yml"'
-          gh api "$api/runs/$run/attempts/1/jobs" | jq -e '[.jobs[]|select(.conclusion=="success" and (.id==164181781794 or .id==164181886278))]|length==2'
-          fetch_archive() {
-            local id=$1 name=$2
-            gh api "$api/artifacts/$id" > archive-info
-            jq -e --arg n "$name" '.name==$n and .workflow_run.id==53023363421 and .expired==false' archive-info
-            curl -fsSL --proto-redir "=https" -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/$api/artifacts/$id/zip" > "$name.zip"
-            jq -r --arg f "$name.zip" '(.digest | sub("^sha256:";""))+"  "+$f' archive-info | sha256sum --check
-          }
-          fetch_archive 18354770146 source
-          unzip -p source.zip meta.json | cmp - candidate/meta.json
-          test "$(jq -r .number candidate/meta.json)" = 231
-          fetch_archive 18354984151 archives
-          unzip -q archives.zip VoiceInk.zip Licenses.zip VoiceInk-Source.zip -d out
       - name: 核对候选与准备 Whisper
-        if: "${{ !inputs.resume_231 }}"
         env:
           NUMBER: ${{ needs.candidate.outputs.number }}
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash build.sh prepare
       - name: 编译正式应用并打包
-        if: "${{ !inputs.resume_231 }}"
         env:
           NUMBER: ${{ needs.candidate.outputs.number }}
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash build.sh build
       - name: 在临时运行器中执行 VoiceInkTests
-        if: "${{ !inputs.resume_231 }}"
         env:
           NUMBER: ${{ needs.candidate.outputs.number }}
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash build.sh test
       - name: 收集对应源码和第三方许可
-        if: "${{ !inputs.resume_231 }}"
         env:
           NUMBER: ${{ needs.candidate.outputs.number }}
           RUNNER_ENVIRONMENT: ${{ runner.environment }}

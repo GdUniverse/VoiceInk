@@ -96,6 +96,12 @@ function guardChanges(base,commit) {
   assert.equal(git('ls-tree','-r','--name-only',commit,'--','.github/workflows'),'')
 }
 
+// 只排除定制版说明和上游首页，配置、依赖、测试及实际源码发生变化仍走完整验收。
+export function onlyDocumentation(dir,previous,current) {
+  return run('git',['diff','--no-renames','--name-only',previous,current,'--','.',
+    ':(exclude)README.md',':(exclude)FORK.md'],dir)===''
+}
+
 function prepare() {
   const {base,upstream,main,tag}=fetchRefs()
   log('目标正式版 '+tag)
@@ -114,6 +120,10 @@ function prepare() {
   const build=Number(project.match(/CURRENT_PROJECT_VERSION = (\d+);/)?.[1])
   const meta=planVersion({base,upstream,tag,commit,build},published)
   if(!meta) return log('该正式版和定制源码已经发布。')
+  const last=published.find(item=>item.number===Math.max(...published.map(row=>row.number)))
+  if(last?.tag===tag && onlyDocumentation(repo,last.commit,commit)) {
+    return log('仅有说明文档变化，不向用户重复推送应用。')
+  }
   log('待验证 '+meta.release)
   mkdirSync('candidate')
   git('update-ref','refs/heads/candidate',commit)

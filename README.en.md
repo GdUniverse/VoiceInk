@@ -2,13 +2,15 @@
 
 [简体中文](README.md) · [Releases](https://github.com/GdUniverse/VoiceInk/releases) · [Source](https://github.com/GdUniverse/VoiceInk/tree/gduniverse) · [Upstream](https://github.com/Beingpax/VoiceInk)
 
-[![Releases](https://img.shields.io/badge/GitHub-Releases-0969da)](https://github.com/GdUniverse/VoiceInk/releases)
+[![Releases](https://img.shields.io/github/v/release/GdUniverse/VoiceInk?label=Release&color=0969da)](https://github.com/GdUniverse/VoiceInk/releases)
 [![Release workflow](https://github.com/GdUniverse/VoiceInk/actions/workflows/release.yml/badge.svg?branch=automation)](https://github.com/GdUniverse/VoiceInk/actions/workflows/release.yml)
 [![GPLv3](https://img.shields.io/badge/license-GPLv3-26734d)](https://www.gnu.org/licenses/gpl-3.0.html)
 
 VoiceInk turns speech into text on macOS. Thank you to [Prakash Joshi Pax](https://github.com/Beingpax) and the contributors who created and open-sourced [VoiceInk](https://github.com/Beingpax/VoiceInk). [GdUniverse](https://github.com/GdUniverse) maintains this unofficial edition independently, with no affiliation or endorsement from the original team. Visit the [official website](https://tryvoiceink.com) or [support the author by purchasing a license](https://tryvoiceink.com/buy).
 
-> **In development. The first release is awaiting validation.** The instructions below describe the intended experience. Wait for an application archive on [this repository’s Releases page](https://github.com/GdUniverse/VoiceInk/releases). A passing workflow alone cannot establish real-world sync across Macs.
+**[Download VoiceInk.zip](https://github.com/GdUniverse/VoiceInk/releases/latest/download/VoiceInk.zip)** · Apple Silicon · macOS 15+ · [Release notes and corresponding source](https://github.com/GdUniverse/VoiceInk/releases/latest)
+
+> [Version 2.31 · Build 231](https://github.com/GdUniverse/VoiceInk/releases/tag/local-v2.31-b231) passed the [cloud build and tests](https://github.com/GdUniverse/VoiceInk/actions/runs/53023363421) and [isolated update checks before signing and publication](https://github.com/GdUniverse/VoiceInk/actions/runs/53033948428). Dictionary sync was tested with simulated devices in isolated folders. Cloud sync between physical Macs remains unverified.
 
 ## Choose an edition
 
