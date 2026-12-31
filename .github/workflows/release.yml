@@ -1,0 +1,150 @@
+name: VoiceInk Edition
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 1,7,13,19 * * *'
+permissions: {}
+concurrency:
+  group: voiceink-production
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    if: github.repository == 'GdUniverse/VoiceInk' && github.ref == 'refs/heads/automation' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      number: ${{ steps.plan.outputs.number }}
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: node --test tests/release.test.mjs
+      - id: plan
+        name: 快进镜像并合并上游正式标签
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node release.mjs prepare
+      - if: steps.plan.outputs.build == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: source
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: candidate
+    if: needs.candidate.outputs.build == 'true'
+    runs-on: macos-26
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: source
+          path: candidate
+      - name: 编译、隔离测试并收集对应源码
+        env:
+          NUMBER: ${{ needs.candidate.outputs.number }}
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          bash build.sh > "$RUNNER_TEMP/compile.log" 2>&1 || {
+            grep -E 'error:|failed' "$RUNNER_TEMP/compile.log" | tail -50 || true
+            tail -60 "$RUNNER_TEMP/compile.log"
+            exit 1
+          }
+          tail -40 "$RUNNER_TEMP/compile.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: archives
+          path: out/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  validation:
+    needs: [candidate, build]
+    runs-on: macos-26
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: archives
+          path: out
+      - name: 校验发行包并执行 Sparkle 安装和重启测试
+        env:
+          NUMBER: ${{ needs.candidate.outputs.number }}
+          TAG: ${{ needs.candidate.outputs.tag }}
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash validate.sh
+
+  sign:
+    needs: validation
+    if: github.repository == 'GdUniverse/VoiceInk' && github.ref == 'refs/heads/automation'
+    runs-on: macos-26
+    environment: sparkle-release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: source
+          path: candidate
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: archives
+          path: out
+      - run: bash tools.sh
+      - name: 仅签署固定安装包和受信任清单
+        env:
+          SPARKLE_EDDSA_KEY: ${{ secrets.SPARKLE_EDDSA_KEY }}
+          SPARKLE_TOOL: ${{ github.workspace }}/tools/bin/sign_update
+        run: node sign.mjs sign
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: feed
+          path: out/appcast.xml
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: sign
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: source
+          path: candidate
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: archives
+          path: out
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: feed
+          path: out
+      - name: 以公钥独立复验正式签名
+        run: node sign.mjs verify
+      - name: 快进定制分支并验证草稿后发布
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node release.mjs publish
