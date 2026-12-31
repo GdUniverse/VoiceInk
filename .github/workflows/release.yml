@@ -39,7 +39,7 @@ jobs:
   build:
     needs: candidate
     if: needs.candidate.outputs.build == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     permissions:
       contents: read
     steps:
