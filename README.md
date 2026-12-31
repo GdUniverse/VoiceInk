@@ -53,3 +53,5 @@ VoiceInk 是一款 macOS 语音转文字应用。感谢 [Prakash Joshi Pax](http
 - [automation](https://github.com/GdUniverse/VoiceInk/tree/automation) 是默认分支，维护发布流程和下载说明。[main](https://github.com/GdUniverse/VoiceInk/tree/main) 跟踪上游源码，[gduniverse](https://github.com/GdUniverse/VoiceInk/tree/gduniverse) 保留定制功能。上游开发分支的新提交不会直接作为正式版推送给用户。
 - 查阅[定制变更说明](https://github.com/GdUniverse/VoiceInk/blob/gduniverse/FORK.md)。查找某个安装包的对应源码时，请使用同一 Release 标注的完整源码、修改记录和构建说明，分支最新内容可能已变化。
 - VoiceInk 及本版修改遵循 [GNU GPLv3](https://www.gnu.org/licenses/gpl-3.0.html)。感谢 [Sparkle](https://github.com/sparkle-project/Sparkle)、[whisper.cpp](https://github.com/ggml-org/whisper.cpp)、[FluidAudio](https://github.com/FluidInference/FluidAudio) 等项目。第三方组件和模型各自保留原许可，详见[上游致谢](https://github.com/Beingpax/VoiceInk#acknowledgments)及对应版本的第三方声明。
+
+[维护与故障恢复](MAINTAINING.md)
