@@ -35,6 +35,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let engine else { return .terminateNow }
 
+        #if FORK_BUILD && LOCAL_BUILD
+        // Sparkle 请求退出前有一段进程间通信时间，用户可能刚开始新任务。
+        // 先取消这次退出，让录音界面继续响应；空闲后重新走下方 GPU 清理。
+        if UpdateRelaunchGuard.shared.postponeUpdateExit({ sender.terminate(nil) }) {
+            return .terminateCancel
+        }
+        #endif
+
         // GGML aborts at exit if a local model still holds GPU memory, so free models first.
         Task { @MainActor in
             await engine.resetRecordingSession()

@@ -97,6 +97,10 @@ struct VoiceInkApp: App {
 
         container = resolvedContainer
         DictionaryService.cleanUpDictionaryContent(context: resolvedContainer.mainContext, source: "launch")
+        #if FORK_BUILD && LOCAL_BUILD
+        // 清理完成再读取持久化快照，同步服务会拒绝内存回退容器。
+        DictionarySyncService.shared.start(container: resolvedContainer)
+        #endif
 
         // Initialize services with proper sharing of instances
         let aiService = AIService()
@@ -143,6 +147,11 @@ struct VoiceInkApp: App {
         // 5. Configure circular deps
         recorderUIManager.configure(engine: engine, recorder: engine.recorder)
         engine.recorderUIManager = recorderUIManager
+
+        #if FORK_BUILD && LOCAL_BUILD
+        // 安装器只在当前录音和转录工作结束后才能请求重启。
+        updaterViewModel.observeWork(engine: engine)
+        #endif
 
         // 6. Initialize model state
         // Migration and refreshAllAvailableModels must run before loadCurrentTranscriptionModel so renamed keys are remapped and imported models are present when restoring the saved selection.

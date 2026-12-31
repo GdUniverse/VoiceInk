@@ -138,6 +138,11 @@ class LastTranscriptionService: ObservableObject {
                 serviceRegistry: serviceRegistry,
                 enhancementService: enhancementService
             )
+            #if FORK_BUILD && LOCAL_BUILD
+            // 快捷键重试不经过历史详情页，同样要等待复制结果后才能重启。
+            UpdateRelaunchGuard.shared.beginHistoryTask()
+            defer { UpdateRelaunchGuard.shared.endHistoryTask() }
+            #endif
             do {
                 let result = try await transcriptionService.retranscribeAudio(
                     from: audioURL,

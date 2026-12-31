@@ -281,13 +281,37 @@ struct SettingsView: View {
                         get: { updaterViewModel.automaticallyChecksForUpdates },
                         set: { updaterViewModel.setAutomaticallyChecksForUpdates($0) }
                     ))
+                    #if FORK_BUILD && LOCAL_BUILD
+                    .help("Checks for updates in the background while VoiceInk is running.")
+                    #else
                     .help(
                         UpdaterViewModel.isSupported
                             ? Text("Checks for updates in the background while VoiceInk is running.")
                             : Text("Builds from source don't update themselves. Pull the new code and rebuild.")
                     )
+                    #endif
                     .disabled(!UpdaterViewModel.isSupported)
                     .searchAnchor(.automaticUpdates)
+
+                #if FORK_BUILD && LOCAL_BUILD
+                Toggle(
+                    "Automatically Download and Install Updates",
+                    isOn: Binding(
+                        get: { updaterViewModel.automaticallyDownloadsUpdates },
+                        set: { updaterViewModel.setAutomaticallyDownloadsUpdates($0) }
+                    )
+                )
+                .help("Updates download in the background and install when VoiceInk quits.")
+                .disabled(!updaterViewModel.automaticallyChecksForUpdates)
+
+                if !UpdaterViewModel.isSupported {
+                    Text("Updates are unavailable because the update configuration is invalid.")
+                        .foregroundStyle(.secondary)
+                } else if updaterViewModel.waitingForIdle {
+                    Text("VoiceInk will restart after active tasks finish.")
+                        .foregroundStyle(.secondary)
+                }
+                #endif
 
                 Toggle("Show Announcements", isOn: $enableAnnouncements)
                     .onChange(of: enableAnnouncements) { _, newValue in
@@ -314,6 +338,10 @@ struct SettingsView: View {
                 }
                 .searchAnchor(.resetOnboarding)
             }
+
+            #if FORK_BUILD && LOCAL_BUILD
+            DictionarySyncSection()
+            #endif
 
             SettingsSection(
                 "Backup",

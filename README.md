@@ -1,3 +1,5 @@
+> **VoiceInk — GdUniverse Edition** · [非官方定制版说明 / Unofficial fork](FORK.md) · [定制版 Releases](https://github.com/GdUniverse/VoiceInk/releases)。以下保留上游原文，下载链接指向官方版本。
+
 <div align="center">
   <img src="VoiceInk/Assets.xcassets/AppIcon.appiconset/256-mac.png" width="180" height="180" />
   <h1>VoiceInk</h1>

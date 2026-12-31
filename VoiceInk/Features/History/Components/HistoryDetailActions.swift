@@ -56,7 +56,14 @@ final class HistoryDetailActions: ObservableObject {
         work = .retranscribing
         let service = AudioTranscriptionService(modelContext: modelContext, engine: engine)
 
+        #if FORK_BUILD && LOCAL_BUILD
+        // 从提交任务到保存转录结果，期间不能因安装更新重启应用。
+        UpdateRelaunchGuard.shared.beginHistoryTask()
+        #endif
         Task {
+            #if FORK_BUILD && LOCAL_BUILD
+            defer { UpdateRelaunchGuard.shared.endHistoryTask() }
+            #endif
             do {
                 let result = try await service.retranscribeAudio(
                     from: audioURL,
@@ -104,7 +111,13 @@ final class HistoryDetailActions: ObservableObject {
         work = .enhancing
         let configuration = baseConfiguration.replacingPrompt(prompt)
 
+        #if FORK_BUILD && LOCAL_BUILD
+        UpdateRelaunchGuard.shared.beginHistoryTask()
+        #endif
         Task {
+            #if FORK_BUILD && LOCAL_BUILD
+            defer { UpdateRelaunchGuard.shared.endHistoryTask() }
+            #endif
             do {
                 transcription.aiEnhancementModelName =
                     configuration.modelName ?? configuration.provider?.defaultModel

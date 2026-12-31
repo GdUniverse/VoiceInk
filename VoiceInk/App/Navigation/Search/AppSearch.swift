@@ -181,7 +181,7 @@ enum AppSearchIndex {
         let interface = String(localized: "Interface")
         let general = String(localized: "General")
         let backup = String(localized: "Backup")
-        return [
+        var result = [
             Entry(String(localized: "Primary Shortcut"), shortcuts, .settings, "hotkey keyboard key record recording push to talk hold toggle", anchor: .primaryShortcut),
             Entry(String(localized: "Secondary Shortcut"), shortcuts, .settings, "hotkey keyboard key record recording second", anchor: .secondaryShortcut),
             Entry(String(localized: "Paste Last Transcription (Original)"), additional, .settings, "hotkey keyboard key shortcut", anchor: .pasteLastOriginal),
@@ -206,6 +206,10 @@ enum AppSearchIndex {
             Entry(String(localized: "Import Settings"), backup, .settings, "backup restore import", anchor: .importSettings),
             Entry(String(localized: "Diagnostics"), String(localized: "Diagnostics"), .settings, "logs debug support report", anchor: .diagnostics),
         ]
+        #if FORK_BUILD && LOCAL_BUILD
+        result.append(Entry(String(localized: "Dictionary Sync"), general, .settings, "icloud drive folder sync dropbox onedrive 词典同步", anchor: .dictionarySync))
+        #endif
+        return result
     }
 
     private static var audio: [Entry] {

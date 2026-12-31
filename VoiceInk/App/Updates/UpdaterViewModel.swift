@@ -1,3 +1,5 @@
+// 由 Sparkle 管理偏好、调度和更新窗口。仅 fork 构建启用自有签名源，
+// 等待录音和转录任务结束再允许安装器请求重启。
 import Combine
 import Foundation
 import Sparkle
@@ -24,10 +26,16 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate {
     @Published private(set) var canCheckForUpdates = false
     @Published private(set) var automaticallyChecksForUpdates = false
 
-    /// False in builds made with `make local`. Sparkle would replace such a build with the
-    /// signed release, which changes the code signature and brings back the license check.
+    #if FORK_BUILD && LOCAL_BUILD
+    @Published private(set) var automaticallyDownloadsUpdates = false
+    @Published private(set) var waitingForIdle = false
+    #endif
+
+    /// 普通本地构建不连接上游更新源。fork 的构建配置不完整时也禁止更新。
     nonisolated static let isSupported: Bool = {
-        #if LOCAL_BUILD
+        #if FORK_BUILD && LOCAL_BUILD
+            return ForkUpdatePolicy.accepts(Bundle.main.infoDictionary ?? [:])
+        #elseif LOCAL_BUILD
             return false
         #else
             return true
@@ -39,7 +47,11 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate {
 
         guard Self.isSupported else {
             // The updater is never created, so neither scheduled nor manual checks can run.
+            #if FORK_BUILD && LOCAL_BUILD
+            logger.error("Updater disabled reason=invalid-fork-configuration")
+            #else
             logger.notice("Updater disabled reason=local-build")
+            #endif
             return
         }
 
@@ -68,6 +80,12 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate {
             }
             .store(in: &subscriptions)
 
+        #if FORK_BUILD && LOCAL_BUILD
+        // 仅观察 Sparkle 的实际值；关闭检查时保留下载偏好，重新开启后由框架恢复。
+        updater.publisher(for: \.automaticallyDownloadsUpdates)
+            .assign(to: &$automaticallyDownloadsUpdates)
+        UpdateRelaunchGuard.shared.$waitingForIdle.assign(to: &$waitingForIdle)
+        #endif
         updaterController.startUpdater()
     }
 
@@ -75,6 +93,49 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate {
         guard Self.isSupported, automaticallyChecksForUpdates != value else { return }
         updaterController.updater.automaticallyChecksForUpdates = value
     }
+
+    #if FORK_BUILD && LOCAL_BUILD
+    func setAutomaticallyDownloadsUpdates(_ value: Bool) {
+        guard Self.isSupported, automaticallyChecksForUpdates, automaticallyDownloadsUpdates != value else { return }
+        updaterController.updater.automaticallyDownloadsUpdates = value
+    }
+
+    /// 委托的优先级高于旧版本保存在 UserDefaults 中的 SUFeedURL。
+    func feedURLString(for updater: SPUUpdater) -> String? {
+        ForkUpdatePolicy.feedURL
+    }
+
+    /// 观察已有状态而非定时检查。录音、助手回复及文件队列均在主线程更新。
+    func observeWork(engine: VoiceInkEngine) {
+        guard Self.isSupported else { return }
+        Publishers.CombineLatest3(
+            engine.$recordingState,
+            engine.assistantSession.$phase,
+            AudioTranscriptionManager.shared.$isProcessingQueue
+        )
+        .sink { state, phase, processing in
+            UpdateRelaunchGuard.shared.setActivity(
+                recording: state,
+                assistantBusy: phase == .responding || phase == .sendingFollowUp,
+                processingQueue: processing
+            )
+        }
+        .store(in: &subscriptions)
+    }
+
+    /// 仅推迟用户请求的安装。后台已下载的更新仍由 Sparkle 在应用正常退出时安装。
+    func updater(
+        _ updater: SPUUpdater,
+        shouldPostponeRelaunchForUpdate item: SUAppcastItem,
+        untilInvokingBlock installHandler: @escaping () -> Void
+    ) -> Bool {
+        UpdateRelaunchGuard.shared.postponeIfBusy(installHandler)
+    }
+
+    func updater(_ updater: SPUUpdater, willInstallUpdate item: SUAppcastItem) {
+        UpdateRelaunchGuard.shared.willInstall()
+    }
+    #endif
 
     func checkForUpdates() {
         guard canCheckForUpdates else { return }
@@ -88,7 +149,12 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate {
     func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws {
         // Protect every non-manual entry point, including a scheduled check
         // queued just before the user disabled automatic checks.
-        guard updateCheck == .updates || updater.automaticallyChecksForUpdates else {
+        #if FORK_BUILD && LOCAL_BUILD
+        let allowed = ForkUpdatePolicy.allowsCheck(manual: updateCheck == .updates, automatic: updater.automaticallyChecksForUpdates)
+        #else
+        let allowed = updateCheck == .updates || updater.automaticallyChecksForUpdates
+        #endif
+        guard allowed else {
             logger.notice("Update check blocked reason=automatic-checks-disabled")
             throw NSError(
                 domain: "com.prakashjoshipax.voiceink.updates",
@@ -129,6 +195,10 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate {
         didFinishUpdateCycleFor updateCheck: SPUUpdateCheck,
         error: Error?
     ) {
+        #if FORK_BUILD && LOCAL_BUILD
+        // 结束或取消的更新不能在下次空闲时复用已经失效的安装回调。
+        UpdateRelaunchGuard.shared.cancel()
+        #endif
         if let error {
             let error = error as NSError
             logger.notice("Update cycle finished kind=\(updateCheck.rawValue, privacy: .public) errorDomain=\(error.domain, privacy: .public) errorCode=\(error.code, privacy: .public)")

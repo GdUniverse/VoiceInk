@@ -24,6 +24,7 @@ struct SearchAnchor: Hashable {
     static let hideDockIcon = SearchAnchor("hideDockIcon")
     static let launchAtLogin = SearchAnchor("launchAtLogin")
     static let automaticUpdates = SearchAnchor("automaticUpdates")
+    static let dictionarySync = SearchAnchor("dictionarySync")
     static let showAnnouncements = SearchAnchor("showAnnouncements")
     static let checkForUpdates = SearchAnchor("checkForUpdates")
     static let resetOnboarding = SearchAnchor("resetOnboarding")
