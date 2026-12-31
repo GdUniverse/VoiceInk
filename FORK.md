@@ -1,6 +1,6 @@
 # VoiceInk — GdUniverse Edition
 
-**修改日期 2027-01-01** · **维护者 [GdUniverse](https://github.com/GdUniverse)** · **开发中，首版待验收**
+**修改日期 2027-01-01** · **维护者 [GdUniverse](https://github.com/GdUniverse)** · [2.31 · Build 231 已发布](https://github.com/GdUniverse/VoiceInk/releases/tag/local-v2.31-b231)
 
 感谢 [Prakash Joshi Pax](https://github.com/Beingpax) 和贡献者开发并开源 [VoiceInk](https://github.com/Beingpax/VoiceInk)。此分支用于独立维护的非官方定制版，与原作者及其团队无官方关联。可访问[原项目官网](https://tryvoiceink.com)或[购买官方许可支持作者](https://tryvoiceink.com/buy)。
 
@@ -13,6 +13,10 @@
 - **应用内更新。** Sparkle 固定从本仓库的正式 Release 获取 `appcast.xml`，内置定制版公钥，要求清单签名和安装包解压前验签。自动检查和自动下载安装默认开启，尊重既有偏好，可在设置中关闭。保留手动检查，后台下载后在正常退出时安装。需重启的安装等待录音、转录、助手及历史任务结束。
 - **文件夹词典同步。** 用户在设置中主动选择个人 iCloud Drive 或其他同步客户端提供的本地目录，预览后确认。仅同步自定义词汇与替换规则，本地 SwiftData 数据库继续独立使用。每台设备写入自己的 JSON，按词条版本合并离线编辑、保留删除标记并提供冲突处理。关闭同步保留两端数据。
 - **配置与测试。** 增加定制版构建设置、更新保护、词典合并、文件同步与设置界面相关测试。开发验证、首版正式发布和真实多设备云盘验证分别记录，具体结果请以对应版本说明为准。
+
+## 2027-01-01 验证记录
+
+[云端构建和测试](https://github.com/GdUniverse/VoiceInk/actions/runs/53023363421)通过后，GitHub 托管 ARM64 运行器曾因容量不足取消验收。核对并复用同一构建包后，[独立验收与发布](https://github.com/GdUniverse/VoiceInk/actions/runs/53033948428)已完成。隔离宿主实际执行了拒绝篡改、退出安装和重启完整应用副本的测试，保留合成偏好。词典与本地三库通过独立重开测试。尚未在多台真实 Mac 之间验证云盘同步。
 
 ## 安装与数据边界
 
@@ -28,7 +32,7 @@
 
 ## 从发布源码编译
 
-在 Apple Silicon Mac 上安装带 Metal 编译器的 Xcode（Swift 6.3 或以上）、CMake 和 Git。每个发布版本附带对应源码和第三方许可，自动化分支的 `whisper.ref` 固定了本次构建的 Whisper 修订。在全新环境中先运行自动化分支的 `prepare.sh` 准备 Whisper；已有同版本框架时直接在定制源码根目录运行以下命令，将 231 换成所需构建号。
+在 Apple Silicon Mac 上安装带 Metal 编译器的 Xcode 27（Xcode 26.6 不能正确处理本版 Cohere Metal 资源）、CMake 和 Git。每个发布版本附带对应源码和第三方许可，对应源码包内的 `automation/whisper.ref` 固定了本次构建的 Whisper 修订。在全新环境中先运行自动化分支的 `prepare.sh` 准备 Whisper；已有同版本框架时直接在定制源码根目录运行以下命令，将 231 换成所需构建号。
 
 ```bash
 scripts/build-fork.sh build 231 "$PWD/.local-build" "$PWD/.local-build/config"
