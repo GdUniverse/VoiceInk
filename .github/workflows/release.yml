@@ -50,17 +50,26 @@ jobs:
         with:
           name: source
           path: candidate
-      - name: 编译、隔离测试并收集对应源码
+      - name: 核对候选与准备 Whisper
         env:
           NUMBER: ${{ needs.candidate.outputs.number }}
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
-        run: |
-          bash build.sh > "$RUNNER_TEMP/compile.log" 2>&1 || {
-            grep -E 'error:|failed' "$RUNNER_TEMP/compile.log" | tail -50 || true
-            tail -60 "$RUNNER_TEMP/compile.log"
-            exit 1
-          }
-          tail -40 "$RUNNER_TEMP/compile.log"
+        run: bash build.sh prepare
+      - name: 编译正式应用并打包
+        env:
+          NUMBER: ${{ needs.candidate.outputs.number }}
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash build.sh build
+      - name: 在临时运行器中执行 VoiceInkTests
+        env:
+          NUMBER: ${{ needs.candidate.outputs.number }}
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash build.sh test
+      - name: 收集对应源码和第三方许可
+        env:
+          NUMBER: ${{ needs.candidate.outputs.number }}
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash build.sh package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: archives
