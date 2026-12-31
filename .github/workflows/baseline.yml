@@ -1,0 +1,20 @@
+name: Upstream baseline
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == 'GdUniverse/VoiceInk' && github.ref == 'refs/heads/automation'
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: 验证上游正式版独立构建
+        run: |
+          set -euo pipefail
+          git clone --depth 1 -b v2.31 https://github.com/Beingpax/VoiceInk source
+          ./prepare.sh
+          cd source
+          make local LOCAL_CODESIGN_IDENTITY=- > "$RUNNER_TEMP/compile.log" 2>&1 || { tail -120 "$RUNNER_TEMP/compile.log"; exit 1; }
+          codesign --verify --deep --strict "$HOME/Downloads/VoiceInk.app"
